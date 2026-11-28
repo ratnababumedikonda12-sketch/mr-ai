@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import { GoogleGenAI } from "@google/genai";
 
 dotenv.config();
+console.log("Gemini key configured:", Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== "YOUR_API_KEY_HERE"));
 
 const app = express();
 const PORT = process.env.PORT || 3000;
