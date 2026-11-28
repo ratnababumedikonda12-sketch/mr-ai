@@ -14,6 +14,7 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors({
   origin: [
+    "https://ratnababumedikonda12-sketch.github.io",
     "https://rajumedikonda.github.io",
     "http://localhost:8080",
     "http://127.0.0.1:8080"
