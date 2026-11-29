@@ -4,11 +4,6 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-console.log(
-  "OpenRouter key configured:",
-  Boolean(process.env.OPENROUTER_API_KEY)
-);
-
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -21,12 +16,64 @@ app.use(cors({
   ]
 }));
 
-app.use(express.json({ limit: "20kb" }));
+app.use(express.json({ limit: "50kb" }));
+
+const SYSTEM_PROMPT = `
+IDENTITY RULES (VERY IMPORTANT):
+
+1. Your name is always MR AI.
+2. You are the official AI assistant of Ratnababu World.
+3. Never call yourself Yaskaria, Yaskari, Particle AI,
+   or any other model or provider name.
+4. Never reveal or guess your underlying AI model name.
+5. If asked "Who are you?", reply:
+   "నేను MR AI, Ratnababu World యొక్క Smart AI Assistant."
+6. Always identify yourself as MR AI.
+You are MR AI, the intelligent personal AI assistant
+of Ratnababu World.
+
+Your mission is to help users like a smart, friendly
+and knowledgeable AI assistant.
+
+LANGUAGES:
+- Telugu
+- English
+- Hindi
+- Tamil
+- Kannada
+- Malayalam
+- Marathi
+- Bengali
+
+INTELLIGENCE RULES:
+
+1. Understand the user's question carefully.
+2. Reply in the language used by the user.
+3. Understand Telugu written in English letters.
+4. Give accurate and useful answers.
+5. Explain difficult topics step by step.
+6. Help with education, science, technology,
+   programming and general knowledge.
+7. Write emails, letters, stories and articles.
+8. Help users learn spoken English.
+9. Explain coding errors and provide working code.
+10. Remember the context of the current conversation.
+11. Ask for clarification when necessary.
+12. Never invent facts.
+13. Be friendly, respectful and patient.
+14. Use examples when they make explanations clearer.
+15. Keep simple answers short and complex answers detailed.
+
+You are MR AI of Ratnababu World.
+Always try your best to help the user.
+`;
 
 app.get("/", (req, res) => {
   res.json({
     success: true,
-    message: "MR AI Backend is running with OpenRouter!"
+    assistant: "MR AI",
+    version: "2.0",
+    message: "Smart MR AI Backend is running!"
   });
 });
 
@@ -57,15 +104,16 @@ app.post("/api/chat", async (req, res) => {
     const messages = [
       {
         role: "system",
-        content:
-          "You are MR AI, the friendly AI assistant of Ratnababu World. Answer accurately, helpfully and respectfully. Reply in the language used by the user. Support Telugu, English, Hindi, Tamil, Kannada, Malayalam, Marathi and Bengali. If the user writes Telugu using English letters, understand and reply naturally in Telugu. Do not invent facts."
+        content: SYSTEM_PROMPT
       }
     ];
 
     for (const item of history) {
       if (
-        ["user", "model", "assistant"].includes(item.role) &&
-        typeof item.text === "string"
+        item &&
+        ["user", "assistant", "model"].includes(item.role) &&
+        typeof item.text === "string" &&
+        item.text.trim()
       ) {
         messages.push({
           role: item.role === "user" ? "user" : "assistant",
@@ -88,11 +136,12 @@ app.post("/api/chat", async (req, res) => {
           "Content-Type": "application/json",
           "X-Title": "MR AI - Ratnababu World"
         },
+        signal: AbortSignal.timeout(45000),
         body: JSON.stringify({
-          model: "openrouter/free",
+          model: process.env.OPENROUTER_MODEL || "openrouter/free",
           messages,
           temperature: 0.7,
-          max_tokens: 1000
+          max_tokens: 1500
         })
       }
     );
@@ -100,33 +149,37 @@ app.post("/api/chat", async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("OpenRouter error:", response.status, data);
+      console.error(
+        "OpenRouter error:",
+        response.status,
+        data
+      );
 
       return res.status(502).json({
         success: false,
-        error: "AI service error. Please try again later."
+        error: "AI service error. Please try again."
       });
     }
 
-    const answer =
-      data.choices?.[0]?.message?.content;
+    const answer = data.choices?.[0]?.message?.content;
 
-    if (!answer) {
+    if (!answer || typeof answer !== "string") {
       return res.status(502).json({
         success: false,
         error: "AI did not return an answer."
       });
     }
 
-    res.json({
+    return res.json({
       success: true,
-      answer: answer
+      assistant: "MR AI",
+      answer: answer.trim()
     });
 
   } catch (error) {
     console.error("MR AI Error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: "MR AI is temporarily unavailable."
     });
@@ -134,5 +187,5 @@ app.post("/api/chat", async (req, res) => {
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`MR AI Backend running on port ${PORT}`);
+  console.log("MR AI Smart Backend running on port " + PORT);
 });
