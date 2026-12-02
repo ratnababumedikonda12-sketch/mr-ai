@@ -111,7 +111,7 @@ app.post("/api/chat", async (req, res) => {
     }
 
     const history = Array.isArray(req.body.history)
-      ? req.body.history.slice(-10)
+      ? req.body.history.slice(-12)
       : [];
 
     const messages = [
