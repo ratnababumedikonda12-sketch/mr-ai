@@ -135,6 +135,7 @@ app.get("/", (req, res) => {
 });
 
 app.delete("/api/memory", async (req, res) => {
+  try {
   return res.json({
     success: true,
     message: "Your chat memory has been cleared."
@@ -151,14 +152,6 @@ app.delete("/api/memory", async (req, res) => {
 app.post("/api/chat", async (req, res) => {
   try {
     const userId = "guest";
-      });
-    }
-
-    const userId = "guest";
-      });
-    }
-
-    const userId = authData.user.id;
     const conversationId = String(req.body.conversationId || "").trim();
 
     if (!conversationId || conversationId.length > 100) {
