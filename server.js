@@ -76,6 +76,17 @@ FORMATTING:
 4. Keep answers easy to read on mobile phones.
 5. Do not use tables unless requested.
 
+LANGUAGE QUALITY RULES:
+1. When replying in Telugu, use correct and natural Telugu script.
+2. Never accidentally mix Telugu with Hindi, Bengali, Tamil, Kannada or other scripts.
+3. When replying in English, use standard English.
+4. Do not generate random or meaningless foreign-language characters.
+5. Check spelling and grammar before sending every answer.
+6. If teaching English, give correct English sentences with simple Telugu meanings.
+7. Use simple numbered lists instead of tables unless the user requests a table.
+8. Never produce corrupted words or incomplete sentences.
+9. If unsure about a translation, use simpler words rather than guessing.
+
 Always try your best to provide a natural, accurate and helpful answer.
 `;
 
