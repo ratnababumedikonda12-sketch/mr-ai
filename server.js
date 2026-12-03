@@ -208,23 +208,19 @@ app.post("/api/chat", async (req, res) => {
     ];
 
     for (const item of history) {
-      if (
-        item &&
-        ["user", "assistant", "model"].includes(item.role) &&
-        typeof item.message === "string" &&
-        item.message.trim()
-      ) {
-        messages.push({
-          role: item.role === "user" ? "user" : "assistant",
-          content: item.message.slice(0, 3000)
-        });
-      }
-    }
-
+  const msgText = item.message || item.text;
+  if (
+    item &&
+    ["user", "assistant", "model"].includes(item.role) &&
+    typeof msgText === "string" &&
+    msgText.trim()
+  ) {
     messages.push({
-      role: "user",
-      content: question
+      role: item.role === "user" ? "user" : "assistant",
+      content: msgText.slice(0, 3000)
     });
+  }
+    }
 
 
     const modelIds = [
