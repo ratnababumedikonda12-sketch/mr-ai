@@ -162,8 +162,8 @@ app.post("/api/chat", async (req, res) => {
         body: JSON.stringify({
           models: [
             "google/gemma-4-26b-a4b-it:free",
-            "nvidia/nemotron-3.5-lightning:free",
-            "baidu/ernie-5.5-flash-preview:free"
+            "baidu/ernie-5.5-flash-preview:free",
+            "google/gemma-4-31b-it:free"
           ],
           messages,
           temperature: 0.7,
