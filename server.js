@@ -130,6 +130,17 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
+    const creatorQuestion =
+      /సృష్టికర్త|ఎవరు.*(తయారు చేశారు|రూపొందించారు)|who\s+(created|made|built)\s+you|who\s+is\s+your\s+creator|your\s+creator|nee creator evaru|ninnu evaru create chesaru|nee srushtikartha evaru/i.test(question);
+
+    if (creatorQuestion) {
+      return res.json({
+        success: true,
+        assistant: "MR AI",
+        answer: "నా పేరు MR AI. నా సృష్టికర్త రత్నబాబు. ఆయన Ratnababu World సృష్టికర్త."
+      });
+    }
+
     const history = Array.isArray(req.body.history)
       ? req.body.history.slice(-12)
       : [];
