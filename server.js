@@ -1,8 +1,31 @@
 import express from "express";
+import { createClient } from "@supabase/supabase-js";
 import cors from "cors";
 import dotenv from "dotenv";
 
 dotenv.config();
+
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+const supabaseAdmin = supabaseUrl && supabaseServiceRoleKey
+  ? createClient(supabaseUrl, supabaseServiceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    })
+  : null;
+
+async function saveChatTurns(userId, conversationId, turns) {
+  const { error } = await supabaseAdmin
+    .from("chat_history")
+    .insert(turns.map(turn => ({
+      user_id: userId,
+      conversation_id: conversationId,
+      role: turn.role,
+      message: turn.message
+    })));
+
+  if (error) throw error;
+}
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -110,8 +133,98 @@ app.get("/", (req, res) => {
   });
 });
 
+app.delete("/api/memory", async (req, res) => {
+  try {
+    if (!supabaseAdmin) {
+      return res.status(503).json({
+        success: false,
+        error: "Supabase is not configured."
+      });
+    }
+
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ")
+      ? authHeader.slice(7)
+      : "";
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        error: "Please login first."
+      });
+    }
+
+    const { data, error: authError } =
+      await supabaseAdmin.auth.getUser(token);
+
+    if (authError || !data.user) {
+      return res.status(401).json({
+        success: false,
+        error: "Invalid login session."
+      });
+    }
+
+    const { error } = await supabaseAdmin
+      .from("chat_history")
+      .delete()
+      .eq("user_id", data.user.id);
+
+    if (error) throw error;
+
+    return res.json({
+      success: true,
+      message: "Your chat memory has been cleared."
+    });
+  } catch (error) {
+    console.error("Memory deletion error:", error.message);
+    return res.status(500).json({
+      success: false,
+      error: "Could not clear memory."
+    });
+  }
+});
+
 app.post("/api/chat", async (req, res) => {
   try {
+    if (!supabaseAdmin) {
+      return res.status(503).json({
+        success: false,
+        error: "Supabase is not configured."
+      });
+    }
+
+    const authHeader = req.headers.authorization || "";
+    const accessToken = authHeader.startsWith("Bearer ")
+      ? authHeader.slice(7)
+      : "";
+
+    if (!accessToken) {
+      return res.status(401).json({
+        success: false,
+        error: "Please login to MR AI."
+      });
+    }
+
+    const { data: authData, error: authError } =
+      await supabaseAdmin.auth.getUser(accessToken);
+
+    if (authError || !authData.user) {
+      return res.status(401).json({
+        success: false,
+        error: "Your login session is invalid. Please login again."
+      });
+    }
+
+    const userId = authData.user.id;
+    const conversationId = String(req.body.conversationId || "").trim();
+
+    if (!conversationId || conversationId.length > 100) {
+      return res.status(400).json({
+        success: false,
+        error: "A valid conversation ID is required."
+      });
+    }
+
     const apiKey = process.env.OPENROUTER_API_KEY;
 
     if (!apiKey) {
@@ -134,16 +247,33 @@ app.post("/api/chat", async (req, res) => {
       /సృష్టికర్త|ఎవరు.*(తయారు చేశారు|రూపొందించారు)|who\s+(created|made|built)\s+you|who\s+is\s+your\s+creator|your\s+creator|nee creator evaru|ninnu evaru create chesaru|nee srushtikartha evaru/i.test(question);
 
     if (creatorQuestion) {
+      const creatorAnswer =
+        "నా పేరు MR AI. నా సృష్టికర్త రత్నబాబు. ఆయన Ratnababu World సృష్టికర్త.";
+
+      await saveChatTurns(userId, conversationId, [
+        { role: "user", message: question },
+        { role: "assistant", message: creatorAnswer }
+      ]);
+
       return res.json({
         success: true,
         assistant: "MR AI",
-        answer: "నా పేరు MR AI. నా సృష్టికర్త రత్నబాబు. ఆయన Ratnababu World సృష్టికర్త."
+        answer: creatorAnswer
       });
     }
 
-    const history = Array.isArray(req.body.history)
-      ? req.body.history.slice(-12)
-      : [];
+    const { data: savedHistory, error: historyError } =
+      await supabaseAdmin
+        .from("chat_history")
+        .select("role, message")
+        .eq("user_id", userId)
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: false })
+        .limit(12);
+
+    if (historyError) throw historyError;
+
+    const history = (savedHistory || []).reverse();
 
     const messages = [
       {
@@ -156,12 +286,12 @@ app.post("/api/chat", async (req, res) => {
       if (
         item &&
         ["user", "assistant", "model"].includes(item.role) &&
-        typeof item.text === "string" &&
-        item.text.trim()
+        typeof item.message === "string" &&
+        item.message.trim()
       ) {
         messages.push({
           role: item.role === "user" ? "user" : "assistant",
-          content: item.text.slice(0, 3000)
+          content: item.message.slice(0, 3000)
         });
       }
     }
@@ -249,6 +379,11 @@ app.post("/api/chat", async (req, res) => {
         error: "All AI models are temporarily unavailable. Please try again."
       });
     }
+
+    await saveChatTurns(userId, conversationId, [
+      { role: "user", message: question },
+      { role: "assistant", message: answer }
+    ]);
 
     return res.json({
       success: true,
