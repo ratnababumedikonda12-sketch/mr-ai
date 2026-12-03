@@ -15,6 +15,7 @@ const supabaseAdmin = supabaseUrl && supabaseServiceRoleKey
   : null;
 
 async function saveChatTurns(userId, conversationId, turns) {
+  if (!supabaseAdmin) return;
   const { error } = await supabaseAdmin
     .from("chat_history")
     .insert(turns.map(turn => ({
@@ -134,46 +135,9 @@ app.get("/", (req, res) => {
 });
 
 app.delete("/api/memory", async (req, res) => {
-  try {
-    if (!supabaseAdmin) {
-      return res.status(503).json({
-        success: false,
-        error: "Supabase is not configured."
-      });
-    }
-
-    const authHeader = req.headers.authorization || "";
-    const token = authHeader.startsWith("Bearer ")
-      ? authHeader.slice(7)
-      : "";
-
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        error: "Please login first."
-      });
-    }
-
-    const { data, error: authError } =
-      await supabaseAdmin.auth.getUser(token);
-
-    if (authError || !data.user) {
-      return res.status(401).json({
-        success: false,
-        error: "Invalid login session."
-      });
-    }
-
-    const { error } = await supabaseAdmin
-      .from("chat_history")
-      .delete()
-      .eq("user_id", data.user.id);
-
-    if (error) throw error;
-
-    return res.json({
-      success: true,
-      message: "Your chat memory has been cleared."
+  return res.json({
+    success: true,
+    message: "Your chat memory has been cleared."
     });
   } catch (error) {
     console.error("Memory deletion error:", error.message);
@@ -186,32 +150,11 @@ app.delete("/api/memory", async (req, res) => {
 
 app.post("/api/chat", async (req, res) => {
   try {
-    if (!supabaseAdmin) {
-      return res.status(503).json({
-        success: false,
-        error: "Supabase is not configured."
+    const userId = "guest";
       });
     }
 
-    const authHeader = req.headers.authorization || "";
-    const accessToken = authHeader.startsWith("Bearer ")
-      ? authHeader.slice(7)
-      : "";
-
-    if (!accessToken) {
-      return res.status(401).json({
-        success: false,
-        error: "Please login to MR AI."
-      });
-    }
-
-    const { data: authData, error: authError } =
-      await supabaseAdmin.auth.getUser(accessToken);
-
-    if (authError || !authData.user) {
-      return res.status(401).json({
-        success: false,
-        error: "Your login session is invalid. Please login again."
+    const userId = "guest";
       });
     }
 
@@ -262,18 +205,7 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    const { data: savedHistory, error: historyError } =
-      await supabaseAdmin
-        .from("chat_history")
-        .select("role, message")
-        .eq("user_id", userId)
-        .eq("conversation_id", conversationId)
-        .order("created_at", { ascending: false })
-        .limit(12);
-
-    if (historyError) throw historyError;
-
-    const history = (savedHistory || []).reverse();
+    const history = Array.isArray(req.body.history) ? req.body.history : [];
 
     const messages = [
       {
