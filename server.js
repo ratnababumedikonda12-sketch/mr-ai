@@ -186,6 +186,7 @@ app.post("/api/chat", async (req, res) => {
     const answer = data.choices?.[0]?.message?.content;
 
     if (!answer || typeof answer !== "string") {
+      console.error("OpenRouter unexpected response:", JSON.stringify(data).slice(0, 2000));
       return res.status(502).json({
         success: false,
         error: "AI did not return an answer."
