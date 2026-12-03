@@ -160,7 +160,12 @@ app.post("/api/chat", async (req, res) => {
         },
         signal: AbortSignal.timeout(45000),
         body: JSON.stringify({
-          model: "google/gemma-4-31b-it:free",
+          models: [
+            "google/gemma-4-26b-a4b-it:free",
+            "nvidia/nemotron-3.5-lightning:free",
+            "baidu/ernie-5.5-flash-preview:free",
+            "google/gemma-4-31b-it:free"
+          ],
           messages,
           temperature: 0.7,
           max_tokens: 2000
