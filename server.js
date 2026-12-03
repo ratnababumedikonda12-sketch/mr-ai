@@ -152,14 +152,52 @@ app.delete("/api/memory", async (req, res) => {
 app.post("/api/chat", async (req, res) => {
   try {
     const userId = "guest";
-    const conversationId = String(req.body.conversationId || "").trim();
-
-    if (!conversationId || conversationId.length > 100) {
-      return res.status(400).json({
-        success: false,
-        error: "A valid conversation ID is required."
-      });
-    }
+    Skip to content
+ratnababumedikonda12-sketch
+mr-ai
+Repository navigation
+Code
+Issues
+Pull requests
+Agents
+Actions
+Projects
+Wiki
+Security and quality
+Security: ratnababumedikonda12-sketch/mr-ai
+Security and quality
+Findings
+Reporting
+Overview
+Security policy • Disabled
+Define how users should report security vulnerabilities for this repository
+Security advisories • Enabled
+View or disclose security advisories for this repository
+View security advisories
+Private vulnerability reporting • Disabled
+Allow users to privately report potential security vulnerabilities
+Dependabot alerts • Disabled
+Get notified when one of your dependencies has a vulnerability
+Code scanning alerts • Needs setup
+Automatically detect common vulnerability and coding errors
+Secret scanning alerts • Enabled
+Get notified when a secret is pushed to this repository
+View detected secrets
+Footer
+© 2026 GitHub, Inc.
+Footer navigation
+Terms
+Privacy
+Security
+Status
+Community
+Docs
+Contact
+Manage cookies
+Do not share my personal information
+ if (!conversationId || conversationId.length > 100) {
+  conversationId = `conv_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+ }
 
     const apiKey = process.env.OPENROUTER_API_KEY;
 
