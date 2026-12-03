@@ -152,7 +152,7 @@ app.delete("/api/memory", async (req, res) => {
 app.post("/api/chat", async (req, res) => {
   try {
     const userId = "guest";
-    Skip to content
+    
 ratnababumedikonda12-sketch
 mr-ai
 Repository navigation
