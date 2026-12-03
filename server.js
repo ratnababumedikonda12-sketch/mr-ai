@@ -151,7 +151,7 @@ app.post("/api/chat", async (req, res) => {
 
 
     const modelIds = [
-      "google/gemma-4-26b-a4b-it:free",
+      "liquid/lfm-3-1.7b:free",
       "baidu/ernie-5.5-flash-preview:free",
       "google/gemma-4-31b-it:free"
     ];
