@@ -149,58 +149,89 @@ app.post("/api/chat", async (req, res) => {
       content: question
     });
 
-    const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-          "X-Title": "MR AI - Ratnababu World"
-        },
-        signal: AbortSignal.timeout(45000),
-        body: JSON.stringify({
-          models: [
-            "google/gemma-4-26b-a4b-it:free",
-            "baidu/ernie-5.5-flash-preview:free",
-            "google/gemma-4-31b-it:free"
-          ],
-          messages,
-          temperature: 0.7,
-          max_tokens: 2000
-        })
+
+    const modelIds = [
+      "google/gemma-4-26b-a4b-it:free",
+      "baidu/ernie-5.5-flash-preview:free",
+      "google/gemma-4-31b-it:free"
+    ];
+
+    let answer = null;
+    const failures = [];
+
+    for (const model of modelIds) {
+      try {
+        console.log("Trying MR AI model:", model);
+
+        const response = await fetch(
+          "https://openrouter.ai/api/v1/chat/completions",
+          {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${apiKey}`,
+              "Content-Type": "application/json",
+              "X-Title": "MR AI - Ratnababu World"
+            },
+            signal: AbortSignal.timeout(18000),
+            body: JSON.stringify({
+              model,
+              messages,
+              temperature: 0.5,
+              max_tokens: 1200
+            })
+          }
+        );
+
+        const data = await response.json();
+
+        const choice = data.choices?.[0];
+        const content = choice?.message?.content;
+
+        if (!response.ok || data.error || choice?.error) {
+          const reason =
+            data.error?.message ||
+            choice?.error?.message ||
+            `HTTP ${response.status}`;
+
+          failures.push(`${model}: ${reason}`);
+          console.log("Model failed:", model, reason);
+          continue;
+        }
+
+        if (
+          typeof content !== "string" ||
+          !content.trim() ||
+          choice?.finish_reason === "error" ||
+          choice?.finish_reason === "length"
+        ) {
+          failures.push(`${model}: Empty or incomplete answer`);
+          console.log("Invalid answer from:", model);
+          continue;
+        }
+
+        answer = content.trim();
+        console.log("MR AI answer received from:", model);
+        break;
+
+      } catch (error) {
+        failures.push(`${model}: ${error.message}`);
+        console.log("Model attempt failed:", model, error.message);
       }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error(
-        "OpenRouter error:",
-        response.status,
-        data
-      );
-
-      return res.status(502).json({
-        success: false,
-        error: "AI service error. Please try again."
-      });
     }
 
-    const answer = data.choices?.[0]?.message?.content;
+    if (!answer) {
+      console.error("All MR AI models failed:", failures);
 
-    if (!answer || typeof answer !== "string") {
-      console.error("OpenRouter unexpected response:", JSON.stringify(data).slice(0, 2000));
       return res.status(502).json({
         success: false,
-        error: "AI did not return an answer."
+        error: "All AI models are temporarily unavailable. Please try again."
       });
     }
 
     return res.json({
       success: true,
       assistant: "MR AI",
-      answer: answer.trim()
+      answer
     });
 
   } catch (error) {
