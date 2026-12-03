@@ -151,7 +151,12 @@ app.delete("/api/memory", async (req, res) => {
 
 app.post("/api/chat", async (req, res) => {
   try {
-    const userId = "guest";
+   const userId = "guest";
+let conversationId = String(req.body.conversationId || "").trim();  
+
+if (!conversationId || conversationId.length > 100) {
+  conversationId = `conv_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+}
     
 ratnababumedikonda12-sketch
 mr-ai
