@@ -160,10 +160,10 @@ app.post("/api/chat", async (req, res) => {
         },
         signal: AbortSignal.timeout(45000),
         body: JSON.stringify({
-          model: process.env.OPENROUTER_MODEL || "openrouter/free",
+          model: "baidu/ernie-5.5-flash-preview:free",
           messages,
           temperature: 0.7,
-          max_tokens: 1500
+          max_tokens: 2000
         })
       }
     );
