@@ -229,13 +229,15 @@ app.post("/api/chat", async (req, res) => {
     messages.push({ role: "user", content: question });
 
     const modelIds = [
-      "liquid/lfm-3-1.7b:free",
+      "google/gemma-4-31b-it:free",
       "baidu/ernie-5.5-flash-preview:free",
-      "google/gemma-4-31b-it:free"
+      "liquid/lfm-3-1.7b:free"
     ];
 
     let answer = null;
     const failures = [];
+    const isTeluguQuestion = /[\u0C00-\u0C7F]/u.test(question);
+    const foreignScriptPattern = /[\u0400-\u052F\u0600-\u06FF\u0900-\u0BFF\u0C80-\u0DFF\u0E00-\u0EFF]/u;
 
     for (const model of modelIds) {
       try {
@@ -263,7 +265,15 @@ app.post("/api/chat", async (req, res) => {
           failures.push(`${model}: Empty or incomplete answer`);
           continue;
         }
-        answer = content.trim();
+        const candidateAnswer = content.trim();
+
+        if (isTeluguQuestion && foreignScriptPattern.test(candidateAnswer)) {
+          failures.push(`${model}: Foreign script detected in Telugu answer`);
+          console.log("Rejected mixed-script Telugu answer from:", model);
+          continue;
+        }
+
+        answer = candidateAnswer;
         console.log("MR AI answer received from:", model);
         break;
       } catch (error) {
