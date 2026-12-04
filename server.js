@@ -250,7 +250,7 @@ app.post("/api/chat", async (req, res) => {
             "X-Title": "MR AI - Ratnababu World"
           },
           signal: AbortSignal.timeout(18000),
-          body: JSON.stringify({ model, messages, temperature: 0.5, max_tokens: 1200 })
+          body: JSON.stringify({ model, messages, temperature: 0.5, max_tokens: 2000 })
         });
         const data = await response.json();
         const choice = data.choices?.[0];
