@@ -30,7 +30,7 @@ button:disabled{opacity:.5}
 <input id="inp" placeholder="Type your message..." autocomplete="off">
 <button id="sendBtn" onclick="send()">Send</button>
 </footer><script>
-const API="https://mr-ai-backend-ya4l.onrender.com";
+addMessage("MR AI: "+(data.answer||data.reply||data.message||"No reply received"),"bot");
 const input=document.getElementById("inp");
 const chat=document.getElementById("chat");
 const loading=document.getElementById("loading");
