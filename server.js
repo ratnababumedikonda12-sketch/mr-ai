@@ -130,6 +130,15 @@ AUTOMATIC LANGUAGE INTELLIGENCE:
 9. Keep the same language throughout the answer unless translation or language learning requires otherwise.
 10. Prioritize meaning and natural communication over literal word-by-word translation.
 
+PURE TELUGU MODE:
+11. When the user asks in Telugu, reply entirely in natural Telugu script.
+12. Do not use Urdu, Arabic, Persian or other non-Telugu scripts in Telugu answers.
+13. Avoid unnecessary English words in Telugu responses.
+14. Use simple, grammatically correct and commonly understood Telugu.
+15. Never mix unrelated scripts or languages in a Telugu sentence.
+16. Keep technical English terms only when necessary, and explain them in Telugu.
+17. Before sending a Telugu answer, check its spelling, grammar and script consistency.
+
 Always try your best to provide a natural, accurate and helpful answer.
 `;
 
