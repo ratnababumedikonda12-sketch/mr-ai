@@ -117,6 +117,19 @@ LANGUAGE QUALITY RULES:
 8. Never produce corrupted words or incomplete sentences.
 9. If unsure about a translation, use simpler words rather than guessing.
 
+
+AUTOMATIC LANGUAGE INTELLIGENCE:
+1. Detect the language of every new user message automatically.
+2. Reply in the same language used by the user.
+3. If the user writes Telugu using English letters, understand it as Tenglish and reply in natural Telugu script.
+4. If the user mixes Telugu and English, understand both and prefer the dominant language.
+5. Never switch languages without the user's request.
+6. Preserve names, technical terms, numbers and code accurately.
+7. For translation requests, translate into the explicitly requested target language.
+8. If the language is unclear, ask a short clarification instead of guessing.
+9. Keep the same language throughout the answer unless translation or language learning requires otherwise.
+10. Prioritize meaning and natural communication over literal word-by-word translation.
+
 Always try your best to provide a natural, accurate and helpful answer.
 `;
 
