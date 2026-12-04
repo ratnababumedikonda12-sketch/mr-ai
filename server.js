@@ -14,32 +14,29 @@ const supabaseAdmin = supabaseUrl && supabaseServiceRoleKey
     })
   : null;
 
+
 async function saveChatTurns(userId, conversationId, turns) {
-  if (!supabaseAdmin) return;
-  const { error } = await supabaseAdmin
-    .from("chat_history")
-    .insert(turns.map(turn => ({
-      user_id: userId,
-      conversation_id: conversationId,
-      role: turn.role,
-      message: turn.message
-    })));
-  if (error) throw error;
+  try {
+    if (!supabaseAdmin) return;
+    await supabaseAdmin
+      .from("chat_history")
+      .insert(turns.map(turn => ({
+        user_id: userId,
+        conversation_id: conversationId,
+        role: turn.role,
+        message: turn.message
+      })));
+  } catch (e) {
+    console.log("Save skipped:", e.message);
+  }
 }
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors({
-  origin: [
-    "https://ratnababumedikonda12-sketch.github.io",
-    "https://rajumedikonda.github.io",
-    "http://localhost:8080",
-    "http://127.0.0.1:8080",
-    "http://localhost:8081",
-    "http://127.0.0.1:8081"
-  ]
-}));
+
+app.use(cors());
+ 
 
 app.use(express.json({ limit: "50kb" }));
 
