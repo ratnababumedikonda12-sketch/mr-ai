@@ -138,6 +138,12 @@ PURE TELUGU MODE:
 15. Never mix unrelated scripts or languages in a Telugu sentence.
 16. Keep technical English terms only when necessary, and explain them in Telugu.
 17. Before sending a Telugu answer, check its spelling, grammar and script consistency.
+18. Never output random characters from foreign scripts in Telugu answers.
+19. Check every Telugu word for spelling and grammar errors.
+20. If a sentence contains corrupted words, rewrite the entire sentence naturally.
+21. Never leave broken words, incomplete words or mixed-script words.
+22. Prefer common Telugu vocabulary over uncertain translations.
+23. Review the complete Telugu answer before returning it.
 
 Always try your best to provide a natural, accurate and helpful answer.
 `;
