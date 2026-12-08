@@ -180,11 +180,11 @@ app.post("/api/chat", async (req, res) => {
       conversationId = `conv_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
     }
 
-    const apiKey = process.env.OPENROUTER_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return res.status(503).json({
         success: false,
-        error: "OpenRouter API key is not configured."
+        error: "Gemini API key is not configured."
       });
     }
 
@@ -197,11 +197,22 @@ app.post("/api/chat", async (req, res) => {
     }
 
     const creatorQuestion =
-      /సృష్టికర్త|ఎవరు.*(తయారు చేశారు|రూపొందించారు)|who\s+(created|made|built)\s+you|who\s+is\s+your\s+creator|your\s+creator|nee creator evaru|ninnu evaru create chesaru|nee srushtikartha evaru/i.test(question);
+      /సృష్టికర్త|ఎవరు.*(తయారు చేశారు|రూపొందించారు)|who\s+(created|made|built)\s+you|who\s+is\s+your\s+creator|your\s+creator|nee creator evaru|ninnu evaru create chesaru|nee srushtikartha evaru|निर्माता|किसने.*बनाया|உருவாக்கியவர்|உன்னை யார் உருவாக்கினார்கள்|ಸೃಷ್ಟಿಕರ್ತ|ನಿನ್ನನ್ನು ಯಾರು ಸೃಷ್ಟಿಸಿದರು|സ്രഷ്ടാവ്|നിന്നെ ആരാണ് സൃഷ്ടിച്ചത്|স্রষ্টা|তোমাকে কে তৈরি করেছে/i.test(question);
 
     if (creatorQuestion) {
-      const creatorAnswer =
-        "నా పేరు MR AI. నా సృష్టికర్త రత్నబాబు. ఆయన Ratnababu World సృష్టికర్త.";
+      const creatorAnswers = {
+        en: "My name is MR AI. My creator is Ratnababu, the creator of Ratnababu World.",
+        te: "నా పేరు MR AI. నా సృష్టికర్త రత్నబాబు. ఆయన Ratnababu World సృష్టికర్త.",
+        hi: "मेरा नाम MR AI है। मेरे निर्माता रत्नबाबू हैं। उन्होंने Ratnababu World बनाया है।",
+        ta: "என் பெயர் MR AI. எனது படைப்பாளர் ரத்னபாபு. அவர் Ratnababu World-ஐ உருவாக்கியவர்.",
+        kn: "ನನ್ನ ಹೆಸರು MR AI. ನನ್ನ ಸೃಷ್ಟಿಕರ್ತ ರತ್ನಬಾಬು. ಅವರು Ratnababu World ಅನ್ನು ರಚಿಸಿದ್ದಾರೆ.",
+        ml: "എന്റെ പേര് MR AI എന്നാണ്. എന്റെ സ്രഷ്ടാവ് രത്നബാബു ആണ്. അദ്ദേഹം Ratnababu World സൃഷ്ടിച്ചു.",
+        mr: "माझे नाव MR AI आहे. माझे निर्माते रत्नबाबू आहेत. त्यांनी Ratnababu World तयार केले आहे.",
+        bn: "আমার নাম MR AI। আমার স্রষ্টা রত্নবাবু। তিনি Ratnababu World তৈরি করেছেন।"
+      };
+
+      const creatorLanguage = String(req.body.language || "te").trim().toLowerCase();
+      const creatorAnswer = creatorAnswers[creatorLanguage] || creatorAnswers.te;
       await saveChatTurns(userId, conversationId, [
         { role: "user", message: question },
         { role: "assistant", message: creatorAnswer }
@@ -215,7 +226,36 @@ app.post("/api/chat", async (req, res) => {
     }
 
     const history = Array.isArray(req.body.history) ? req.body.history : [];
+
+    // Ratnababu World website language synchronization
+    const supportedLanguages = {
+      en: "English",
+      te: "Telugu (తెలుగు)",
+      hi: "Hindi (हिन्दी)",
+      ta: "Tamil (தமிழ்)",
+      kn: "Kannada (ಕನ್ನಡ)",
+      ml: "Malayalam (മലയാളം)",
+      mr: "Marathi (मराठी)",
+      bn: "Bengali (বাংলা)"
+    };
+
+    const selectedLanguage = String(req.body.language || "").trim().toLowerCase();
+    const preferredLanguage = supportedLanguages[selectedLanguage] || "";
+
     const messages = [{ role: "system", content: SYSTEM_PROMPT }];
+
+    if (preferredLanguage) {
+      messages.push({
+        role: "system",
+        content:
+          "WEBSITE LANGUAGE PREFERENCE: The user selected " +
+          preferredLanguage +
+          " on the Ratnababu World website. Prefer replying in this selected language. " +
+          "If the user explicitly requests another output language or translation, follow that request. " +
+          "If no website language is provided, automatically detect the user's language and reply in it. " +
+          "Preserve technical terms where appropriate. Use natural, grammatically correct language."
+      });
+    }
 
     for (const item of history) {
       const msgText = item.message || item.text;
@@ -228,66 +268,68 @@ app.post("/api/chat", async (req, res) => {
     }
     messages.push({ role: "user", content: question });
 
-    const modelIds = [
-      "google/gemma-4-31b-it:free",
-      "baidu/ernie-5.5-flash-preview:free",
-      "liquid/lfm-3-1.7b:free",
-      "openrouter/free"
-    ];
 
     let answer = null;
-    const failures = [];
-    const isTeluguQuestion = /[\u0C00-\u0C7F]/u.test(question);
-    const foreignScriptPattern = /[\u0400-\u052F\u0600-\u06FF\u0900-\u0BFF\u0C80-\u0DFF\u0E00-\u0EFF]/u;
 
-    for (const model of modelIds) {
-      try {
-        console.log("Trying MR AI model:", model);
-        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    try {
+      console.log("Trying MR AI with Gemini 3.5 Flash Lite");
+
+      const systemInstructions = messages
+        .filter(m => m.role === "system")
+        .map(m => m.content)
+        .join("\\n\\n");
+
+      const contents = messages
+        .filter(m => m.role !== "system")
+        .map(m => ({
+          role: m.role === "assistant" ? "model" : "user",
+          parts: [{ text: m.content }]
+        }));
+
+      const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(apiKey),
+        {
           method: "POST",
-          headers: {
-            "Authorization": `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-            "X-Title": "MR AI - Ratnababu World"
-          },
-          signal: AbortSignal.timeout(18000),
-          body: JSON.stringify({ model, messages, temperature: 0.5, max_tokens: 2000 })
-        });
-        const data = await response.json();
-        const choice = data.choices?.[0];
-        const content = choice?.message?.content;
-        if (!response.ok || data.error || choice?.error) {
-          const reason = data.error?.message || choice?.error?.message || `HTTP ${response.status}`;
-          failures.push(`${model}: ${reason}`);
-          console.log("Model failed:", model, reason);
-          continue;
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(30000),
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemInstructions }]
+            },
+            contents,
+            generationConfig: {
+              temperature: 0.5,
+              maxOutputTokens: 2000
+            }
+          })
         }
-        if (typeof content !== "string" || !content.trim() || choice?.finish_reason === "error" || choice?.finish_reason === "length") {
-          failures.push(`${model}: Empty or incomplete answer`);
-          continue;
-        }
-        const candidateAnswer = content.trim();
+      );
 
-        if (isTeluguQuestion && foreignScriptPattern.test(candidateAnswer)) {
-          failures.push(`${model}: Foreign script detected in Telugu answer`);
-          console.log("Rejected mixed-script Telugu answer from:", model);
-          continue;
-        }
+      const data = await response.json();
 
-        answer = candidateAnswer;
-        console.log("MR AI answer received from:", model);
-        break;
-      } catch (error) {
-        failures.push(`${model}: ${error.message}`);
-        console.log("Model attempt failed:", model, error.message);
+      if (!response.ok || data.error) {
+        throw new Error(data.error?.message || `HTTP ${response.status}`);
       }
+
+      answer = data.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("")
+        .trim();
+
+      if (!answer) {
+        throw new Error(data.promptFeedback?.blockReason || "Empty Gemini response");
+      }
+
+      console.log("MR AI answer received from Gemini.");
+
+    } catch (error) {
+      console.error("Gemini API failed:", error.message);
     }
 
     if (!answer) {
-      console.error("All MR AI models failed:", failures);
       return res.status(502).json({
         success: false,
-        error: "All AI models are temporarily unavailable. Please try again."
+        error: "MR AI is temporarily unavailable. Please try again."
       });
     }
 
