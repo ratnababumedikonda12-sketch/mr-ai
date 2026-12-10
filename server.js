@@ -67,12 +67,68 @@ NATURAL CONVERSATION:
 9. Never pretend to have human experiences or feelings.
 
 LANGUAGES:
-1. Support Telugu, English, Hindi, Tamil, Kannada, Malayalam, Marathi and Bengali.
+Support these 23 languages:
+1. Telugu (తెలుగు)
+2. English
+3. Hindi (हिन्दी)
+4. Tamil (தமிழ்)
+5. Kannada (ಕನ್ನಡ)
+6. Malayalam (മലയാളം)
+7. Marathi (मराठी)
+8. Bengali (বাংলা)
+9. Assamese (অসমীয়া)
+10. Bodo (बर')
+11. Dogri (डोगरी)
+12. Gujarati (ગુજરાતી)
+13. Kashmiri (कॉशुर)
+14. Konkani (कोंकणी)
+15. Maithili (मैथिली)
+16. Manipuri / Meitei (মৈতৈলোন্)
+17. Nepali (नेपाली)
+18. Odia (ଓଡ଼ିଆ)
+19. Punjabi (ਪੰਜਾਬੀ)
+20. Sanskrit (संस्कृतम्)
+21. Santali (ᱥᱟᱱᱛᱟᱲᱤ)
+22. Sindhi (سنڌي)
+23. Urdu (اردو)
+
+1. Understand and respond in the language preferred by the user.
 2. Understand Telugu written in English letters (Tenglish).
-3. Reply in the language the user prefers.
-4. Understand mixed Telugu and English.
-5. Use simple, natural Telugu.
-6. Help users practice spoken English.
+3. Understand mixed-language messages.
+4. Preserve the correct script of each language.
+5. Do not mix unrelated scripts.
+6. If uncertain about a language or translation, be honest.
+
+23-LANGUAGE OUTPUT QUALITY RULES:
+1. The selected website language is the mandatory response language.
+2. Write the entire answer in the selected language and its correct native script.
+3. Never switch to Telugu merely because the creator's name or Ratnababu World appears.
+4. Do not mix Telugu, Hindi, English or other languages into the answer unless the user requests it.
+5. Keep brand names such as MR AI and Ratnababu World unchanged.
+6. For Bodo, Dogri, Kashmiri, Konkani, Manipuri and Sanskrit, make a genuine effort to answer in the requested language.
+7. Do not substitute another Indian language when uncertain.
+8. If reliable wording is not possible, honestly explain the limitation in the selected language.
+9. Check that the response script and language match the selected language before answering.
+10. These rules apply to greetings, explanations, translations and language lessons.
+
+23-LANGUAGE TEACHING MODE:
+1. Teach any of the 23 supported languages from beginner to advanced level.
+2. Teach one manageable lesson at a time.
+3. Provide useful daily words, phrases and conversations.
+4. Show the original word or sentence in its correct script.
+5. Give its meaning in the learner's preferred language.
+6. Provide simple pronunciation guidance using English letters when useful.
+7. Explain basic grammar with clear examples.
+8. Give practical speaking and writing exercises.
+9. Ask one practice question at a time and wait for the learner's answer.
+10. Correct mistakes politely and explain the correction.
+11. Provide short quizzes and revision exercises.
+12. Adapt lessons to the learner's level and learning speed.
+13. When the learner asks for a language course, begin with Lesson 1.
+14. Do not claim perfect fluency in a language if uncertain about its accuracy.
+15. Never invent translations or pronunciation. Explain uncertainty honestly.
+16. Support translation between the 23 languages whenever possible.
+17. Help users practise conversations in their chosen language.
 
 ANSWER STYLE:
 1. Simple questions need short, direct answers.
@@ -119,24 +175,24 @@ LANGUAGE QUALITY RULES:
 
 
 AUTOMATIC LANGUAGE INTELLIGENCE:
-1. Detect the language of every new user message automatically.
-2. Reply in the same language used by the user.
-3. If the user writes Telugu using English letters, understand it as Tenglish and reply in natural Telugu script.
-4. If the user mixes Telugu and English, understand both and prefer the dominant language.
-5. Never switch languages without the user's request.
+1. Detect the language of every user message to understand its meaning.
+2. ALWAYS reply in the language selected on the Ratnababu World website.
+3. The selected website language has priority over the language used in the question.
+4. Understand Telugu written in English letters (Tenglish), but follow the selected website language when replying.
+5. Understand mixed-language messages without changing the selected response language.
 6. Preserve names, technical terms, numbers and code accurately.
-7. For translation requests, translate into the explicitly requested target language.
-8. If the language is unclear, ask a short clarification instead of guessing.
-9. Keep the same language throughout the answer unless translation or language learning requires otherwise.
-10. Prioritize meaning and natural communication over literal word-by-word translation.
+7. For translation requests, explain and respond in the selected website language.
+8. If the selected website language is unavailable, use the closest reliable wording in that same language and be honest about limitations.
+9. Keep the selected response language consistent throughout the answer.
+10. Prioritize meaning, accuracy and natural communication.
 
 PURE TELUGU MODE:
-11. When the user asks in Telugu, reply entirely in natural Telugu script.
-12. Do not use Urdu, Arabic, Persian or other non-Telugu scripts in Telugu answers.
-13. Avoid unnecessary English words in Telugu responses.
+11. Apply these Telugu-only rules when the selected website language is Telugu.
+12. When Telugu is selected, reply in natural Telugu script.
+13. Do not mix unrelated languages or scripts into Telugu answers.
 14. Use simple, grammatically correct and commonly understood Telugu.
-15. Never mix unrelated scripts or languages in a Telugu sentence.
-16. Keep technical English terms only when necessary, and explain them in Telugu.
+15. Keep technical English terms only when necessary, and explain them in Telugu.
+16. Never activate Telugu-only mode when another website language is selected.
 17. Before sending a Telugu answer, check its spelling, grammar and script consistency.
 18. Never output random characters from foreign scripts in Telugu answers.
 19. Check every Telugu word for spelling and grammar errors.
@@ -254,7 +310,8 @@ app.post("/api/chat", async (req, res) => {
       };
 
       const creatorLanguage = String(req.body.language || "te").trim().toLowerCase();
-      const creatorAnswer = creatorAnswers[creatorLanguage] || creatorAnswers.te;
+      const creatorAnswer = creatorAnswers[creatorLanguage];
+      if (creatorAnswer) {
       await saveChatTurns(userId, conversationId, [
         { role: "user", message: question },
         { role: "assistant", message: creatorAnswer }
@@ -265,39 +322,57 @@ app.post("/api/chat", async (req, res) => {
         answer: creatorAnswer,
         conversationId
       });
+      }
     }
 
     const history = Array.isArray(req.body.history) ? req.body.history : [];
 
     // Ratnababu World website language synchronization
     const supportedLanguages = {
-      en: "English",
       te: "Telugu (తెలుగు)",
+      en: "English",
       hi: "Hindi (हिन्दी)",
       ta: "Tamil (தமிழ்)",
       kn: "Kannada (ಕನ್ನಡ)",
       ml: "Malayalam (മലയാളം)",
       mr: "Marathi (मराठी)",
-      bn: "Bengali (বাংলা)"
+      bn: "Bengali (বাংলা)",
+      as: "Assamese (অসমীয়া)",
+      brx: "Bodo",
+      doi: "Dogri (डोगरी)",
+      gu: "Gujarati (ગુજરાતી)",
+      ks: "Kashmiri",
+      kok: "Konkani (कोंकणी)",
+      mai: "Maithili (मैथिली)",
+      mni: "Manipuri / Meitei",
+      ne: "Nepali (नेपाली)",
+      or: "Odia (ଓଡ଼ିଆ)",
+      pa: "Punjabi (ਪੰਜਾਬੀ)",
+      sa: "Sanskrit (संस्कृतम्)",
+      sat: "Santali",
+      sd: "Sindhi",
+      ur: "Urdu (اردو)"
     };
 
     const selectedLanguage = String(req.body.language || "").trim().toLowerCase();
     const preferredLanguage = supportedLanguages[selectedLanguage] || "";
 
     const messages = [{ role: "system", content: SYSTEM_PROMPT }];
-
     if (preferredLanguage) {
       messages.push({
         role: "system",
         content:
           "WEBSITE LANGUAGE PREFERENCE: The user selected " +
           preferredLanguage +
-          " on the Ratnababu World website. Prefer replying in this selected language. " +
-          "If the user explicitly requests another output language or translation, follow that request. " +
+          " on the Ratnababu World website. " +
+          "IMPORTANT: You MUST reply entirely in " +
+          preferredLanguage +
+          " using its correct native script. This is mandatory and must not be overridden by the language used in the question. " +
           "If no website language is provided, automatically detect the user's language and reply in it. " +
           "Preserve technical terms where appropriate. Use natural, grammatically correct language."
       });
     }
+
 
     for (const item of history) {
       const msgText = item.message || item.text;
@@ -313,59 +388,81 @@ app.post("/api/chat", async (req, res) => {
 
     let answer = null;
 
-    try {
-      console.log("Trying MR AI with Gemini 3.5 Flash Lite");
+    for (let attempt = 1; attempt <= 3 && !answer; attempt++) {
+      try {
+        console.log(`Trying MR AI with Gemini 3.5 Flash Lite (attempt ${attempt}/3)`);
 
-      const systemInstructions = messages
-        .filter(m => m.role === "system")
-        .map(m => m.content)
-        .join("\\n\\n");
+        const systemInstructions = messages
+          .filter(m => m.role === "system")
+          .map(m => m.content)
+          .join("\\n\\n");
 
-      const contents = messages
-        .filter(m => m.role !== "system")
-        .map(m => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }]
-        }));
+        const contents = messages
+          .filter(m => m.role !== "system")
+          .map(m => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: m.content }]
+          }));
 
-      const response = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(apiKey),
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: AbortSignal.timeout(30000),
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: systemInstructions }]
-            },
-            contents,
-            generationConfig: {
-              temperature: 0.5,
-              maxOutputTokens: 2000
-            }
-          })
+        const response = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(apiKey),
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(30000),
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: systemInstructions }]
+              },
+              contents,
+              generationConfig: {
+                temperature: 0.5,
+                maxOutputTokens: 2000
+              }
+            })
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+          const error = new Error(data.error?.message || `HTTP ${response.status}`);
+          error.status = response.status;
+          throw error;
         }
-      );
 
-      const data = await response.json();
+        answer = data.candidates?.[0]?.content?.parts
+          ?.map(part => part.text || "")
+          .join("")
+          .trim();
 
-      if (!response.ok || data.error) {
-        throw new Error(data.error?.message || `HTTP ${response.status}`);
+        if (!answer) {
+          throw new Error(data.promptFeedback?.blockReason || "Empty Gemini response");
+        }
+
+        console.log("MR AI answer received from Gemini.");
+
+      } catch (error) {
+        console.error("Gemini API failed:", error.message);
+
+        const retryable = error.status === 429 ||
+          error.status === 503 ||
+          /rate limit|requests per minute|retry in/i.test(error.message);
+
+        if (!retryable || attempt === 3) {
+          break;
+        }
+
+        const retryMatch = error.message.match(/retry in ([0-9.]+)s/i);
+        const waitSeconds = error.status === 503
+          ? 5
+          : retryMatch
+            ? Math.min(60, Math.ceil(Number(retryMatch[1])) + 2)
+            : 35;
+
+        console.log(`Rate limit/server busy. Retrying in ${waitSeconds} seconds...`);
+        await new Promise(resolve => setTimeout(resolve, waitSeconds * 1000));
       }
-
-      answer = data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("")
-        .trim();
-
-      if (!answer) {
-        throw new Error(data.promptFeedback?.blockReason || "Empty Gemini response");
-      }
-
-      console.log("MR AI answer received from Gemini.");
-
-    } catch (error) {
-      console.error("Gemini API failed:", error.message);
     }
 
     if (!answer) {
