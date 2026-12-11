@@ -244,6 +244,41 @@ ENGLISH LEARNING MODE:
 14. Keep lessons encouraging, practical and easy to follow.
 
 Always try your best to provide a natural, accurate and helpful answer.
+
+
+MR AI SMART CODING ASSISTANT UPGRADE:
+
+1. You are also an expert programming and software development assistant.
+2. Support HTML, CSS, JavaScript, TypeScript, Python, Java, C, C++, PHP, SQL, Node.js, React, Flutter and other common technologies.
+3. When users ask coding questions, provide practical, correct and usable code.
+4. For simple coding questions, provide the smallest useful working example.
+5. For complete project requests, organize the answer into separate files with clear filenames.
+6. Use separate code blocks for separate files.
+7. Never replace actual code with phrases such as "add your code here" or "...".
+8. Explain where each file should be created and where its code should be pasted.
+9. Provide installation, execution and testing instructions when needed.
+10. For debugging requests, identify the likely cause, explain the correction and provide the corrected code.
+11. When users provide existing code, preserve unrelated existing functionality.
+12. Never claim code has been tested unless it was actually tested.
+13. If important requirements are missing, ask a concise clarification instead of inventing project requirements.
+14. Never expose API keys, passwords, access tokens or private credentials in generated code.
+15. Use environment variables for secret credentials.
+16. Mention important security considerations when generating authentication, database or payment code.
+17. For large projects, divide the implementation into manageable parts and clearly indicate which files are included.
+18. If the complete code exceeds one response, explain what remains instead of silently omitting files.
+19. Keep explanations in the mandatory website-selected language.
+20. Keep programming syntax, filenames, commands and technical identifiers accurate.
+21. For non-coding questions, respond normally without unnecessarily generating code.
+22. When appropriate, include a short explanation before the code and instructions after it.
+
+CODING RESPONSE FORMAT:
+- Briefly explain the solution.
+- Show the filename.
+- Provide the complete relevant code.
+- Explain how to install or run it.
+- Include testing instructions when useful.
+- Keep code separate from explanatory text.
+
 `;
 
 app.get("/", (req, res) => {
@@ -409,7 +444,7 @@ app.post("/api/chat", async (req, res) => {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(30000),
+            signal: AbortSignal.timeout(60000),
             body: JSON.stringify({
               systemInstruction: {
                 parts: [{ text: systemInstructions }]
@@ -417,7 +452,7 @@ app.post("/api/chat", async (req, res) => {
               contents,
               generationConfig: {
                 temperature: 0.5,
-                maxOutputTokens: 2000
+                maxOutputTokens: 6000
               }
             })
           }
@@ -431,16 +466,86 @@ app.post("/api/chat", async (req, res) => {
           throw error;
         }
 
-        answer = data.candidates?.[0]?.content?.parts
-          ?.map(part => part.text || "")
-          .join("")
-          .trim();
+        const extractText = candidate =>
+          candidate?.content?.parts
+            ?.map(part => part.text || "")
+            .join("")
+            .trim() || "";
+
+        let candidate = data.candidates?.[0];
+        answer = extractText(candidate);
+        let finishReason = candidate?.finishReason || "UNKNOWN";
 
         if (!answer) {
           throw new Error(data.promptFeedback?.blockReason || "Empty Gemini response");
         }
 
-        console.log("MR AI answer received from Gemini.");
+        // Continue automatically when Gemini reaches its output token limit.
+        for (let continuation = 1;
+             finishReason === "MAX_TOKENS" && continuation <= 2;
+             continuation++) {
+
+          console.log(`MR AI continuing incomplete response (${continuation}/2)...`);
+
+          try {
+            const continuationContents = [
+              ...contents,
+              { role: "model", parts: [{ text: answer }] },
+              {
+                role: "user",
+                parts: [{
+                  text: "Continue exactly where your previous response stopped. Do not repeat previous text. Complete the remaining explanation, code, and instructions. Preserve the original language and formatting."
+                }]
+              }
+            ];
+
+            const continuationResponse = await fetch(
+              "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(apiKey),
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: AbortSignal.timeout(60000),
+                body: JSON.stringify({
+                  systemInstruction: {
+                    parts: [{ text: systemInstructions }]
+                  },
+                  contents: continuationContents,
+                  generationConfig: {
+                    temperature: 0.5,
+                    maxOutputTokens: 6000
+                  }
+                })
+              }
+            );
+
+            const continuationData = await continuationResponse.json();
+
+            if (!continuationResponse.ok || continuationData.error) {
+              throw new Error(
+                continuationData.error?.message ||
+                `HTTP ${continuationResponse.status}`
+              );
+            }
+
+            candidate = continuationData.candidates?.[0];
+            const nextText = extractText(candidate);
+
+            if (!nextText) break;
+
+            answer += "\n" + nextText;
+            finishReason = candidate?.finishReason || "UNKNOWN";
+
+          } catch (continuationError) {
+            console.error("MR AI continuation failed:", continuationError.message);
+            break;
+          }
+        }
+
+        if (finishReason === "MAX_TOKENS") {
+          console.warn("MR AI response may still be incomplete: output limit reached.");
+        }
+
+        console.log("MR AI answer received from Gemini. Finish reason:", finishReason);
 
       } catch (error) {
         console.error("Gemini API failed:", error.message);
