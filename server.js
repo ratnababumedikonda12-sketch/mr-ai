@@ -577,6 +577,64 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
+
+    // MR AI CODING VALIDATION SYSTEM
+    const isCodingTask =
+      /\b(code|coding|program|programming|debug|python|javascript|html|css|java|node|react|sql|syntax|algorithm)\b/i.test(question) ||
+      /```[\s\S]*?```/.test(answer);
+
+    if (isCodingTask && answer) {
+      try {
+        console.log("MR AI: Reviewing coding response...");
+
+        const languageRule = preferredLanguage
+          ? "Reply entirely in " + preferredLanguage + " using its native script."
+          : "Reply in the language used in the original answer.";
+
+        const reviewResponse = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(apiKey),
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(30000),
+            body: JSON.stringify({
+              contents: [{
+                role: "user",
+                parts: [{
+                  text:
+                    "You are a careful coding reviewer. Check the answer for syntax errors, logic errors, missing functions and incomplete code. Correct genuine errors and return the complete corrected answer. If it is already correct, preserve it. Do not claim code was executed or tested unless it actually was. " +
+                    languageRule +
+                    "\n\nUSER QUESTION:\n" + question +
+                    "\n\nANSWER TO REVIEW:\n" + answer
+                }]
+              }],
+              generationConfig: {
+                temperature: 0.2,
+                maxOutputTokens: 6000
+              }
+            })
+          }
+        );
+
+        const reviewData = await reviewResponse.json();
+        const reviewedAnswer = reviewData.candidates?.[0]?.content?.parts
+          ?.map(part => part.text || "")
+          .join("")
+          .trim();
+
+        if (reviewResponse.ok && reviewedAnswer) {
+          answer = reviewedAnswer;
+          console.log("MR AI: Coding review completed.");
+        } else {
+          console.log("MR AI: Review unavailable; keeping original answer.");
+          console.error("Review API details:", reviewResponse.status, JSON.stringify(reviewData));
+        }
+      } catch (reviewError) {
+        console.error("MR AI coding review failed:", reviewError.message);
+      }
+    }
+    // END MR AI CODING VALIDATION SYSTEM
+
     await saveChatTurns(userId, conversationId, [
       { role: "user", message: question },
       { role: "assistant", message: answer }
