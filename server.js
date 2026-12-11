@@ -2,6 +2,7 @@ import express from "express";
 import { createClient } from "@supabase/supabase-js";
 import cors from "cors";
 import dotenv from "dotenv";
+import { rateLimit } from "express-rate-limit";
 
 dotenv.config();
 
@@ -39,6 +40,18 @@ app.use(cors());
  
 
 app.use(express.json({ limit: "50kb" }));
+
+const codeTestLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: "Too many code executions. Please try again after one minute."
+  }
+});
+
 
 const SYSTEM_PROMPT = `
 IDENTITY:
@@ -304,6 +317,112 @@ app.delete("/api/memory", async (req, res) => {
     });
   }
 });
+
+app.post("/api/code-test", codeTestLimiter, async (req, res) => {
+  try {
+    const { language, code, stdin = "" } = req.body || {};
+
+    const compilers = {
+      python: "cpython-3.13.18",
+      javascript: "nodejs-20.17.0"
+    };
+
+    const lang = String(language || "").toLowerCase();
+
+    if (!compilers[lang]) {
+      return res.status(400).json({
+        success: false,
+        error: "Only Python and JavaScript are supported."
+      });
+    }
+
+    if (typeof code !== "string" || !code.trim() || code.length > 10000) {
+      return res.status(400).json({
+        success: false,
+        error: "Code is required (maximum 10000 characters)."
+      });
+    }
+
+    if (typeof stdin !== "string" || stdin.length > 2000) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid input."
+      });
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+
+    let response;
+
+    try {
+      response = await fetch("https://wandbox.org/api/compile.json", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          compiler: compilers[lang],
+          code,
+          stdin,
+          save: false
+        })
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (!response.ok) {
+      return res.status(502).json({
+        success: false,
+        error: "Execution service unavailable."
+      });
+    }
+
+    const result = await response.json();
+
+    const outputLimit = 20000;
+    const programOutput = String(result.program_output || "");
+    const programError = String(result.program_error || "");
+    const compilerError = String(result.compiler_error || "");
+    const compilerOutput = String(result.compiler_output || "");
+
+    const combined = [
+      programOutput,
+      programError,
+      compilerError,
+      compilerOutput
+    ].join("\\n");
+
+    const limited = combined.slice(0, outputLimit);
+    let remaining = outputLimit;
+    const safeOutput = programOutput.slice(0, remaining);
+    remaining -= safeOutput.length;
+    const safeError = (programError || compilerError).slice(0, remaining);
+    remaining -= safeError.length;
+    const safeCompiler = compilerOutput.slice(0, remaining);
+
+    res.json({
+      success:
+        Number(result.status) === 0 &&
+        !programError &&
+        !compilerError,
+      language: lang,
+      output: safeOutput,
+      error: safeError,
+      exitCode: result.status,
+      compiler: safeCompiler,
+      truncated: combined.length > outputLimit
+    });
+
+  } catch (error) {
+    console.error("Code execution error:", error.message);
+    res.status(502).json({
+      success: false,
+      error: "Code execution failed or timed out."
+    });
+  }
+});
+
 
 app.post("/api/chat", async (req, res) => {
   try {
