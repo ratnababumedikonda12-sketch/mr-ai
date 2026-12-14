@@ -39,7 +39,7 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
  
 
-app.use(express.json({ limit: "50kb" }));
+app.use(express.json({ limit: "8mb" }));
 
 const codeTestLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -448,6 +448,34 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
+    // MR AI IMAGE INPUT VALIDATION
+    const imageInput = req.body.image || null;
+
+    if (imageInput) {
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+      if (
+        typeof imageInput.mimeType !== "string" ||
+        !allowedTypes.includes(imageInput.mimeType) ||
+        typeof imageInput.data !== "string" ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(imageInput.data)
+      ) {
+        return res.status(400).json({
+          success: false,
+          error: "Please upload a valid JPG, PNG, or WebP image."
+        });
+      }
+
+      const imageBuffer = Buffer.from(imageInput.data, "base64");
+
+      if (!imageBuffer.length || imageBuffer.length > 4 * 1024 * 1024) {
+        return res.status(400).json({
+          success: false,
+          error: "Image must be smaller than 4 MB."
+        });
+      }
+    }
+
     const creatorQuestion =
       /సృష్టికర్త|ఎవరు.*(తయారు చేశారు|రూపొందించారు)|who\s+(created|made|built)\s+you|who\s+is\s+your\s+creator|your\s+creator|nee creator evaru|ninnu evaru create chesaru|nee srushtikartha evaru|निर्माता|किसने.*बनाया|உருவாக்கியவர்|உன்னை யார் உருவாக்கினார்கள்|ಸೃಷ್ಟಿಕರ್ತ|ನಿನ್ನನ್ನು ಯಾರು ಸೃಷ್ಟಿಸಿದರು|സ്രഷ്ടാവ്|നിന്നെ ആരാണ് സൃഷ്ടിച്ചത്|স্রষ্টা|তোমাকে কে তৈরি করেছে/i.test(question);
 
@@ -557,6 +585,16 @@ app.post("/api/chat", async (req, res) => {
             role: m.role === "assistant" ? "model" : "user",
             parts: [{ text: m.content }]
           }));
+
+        // Attach uploaded image to the latest user message
+        if (imageInput && contents.length > 0) {
+          contents[contents.length - 1].parts.push({
+            inlineData: {
+              mimeType: imageInput.mimeType,
+              data: imageInput.data
+            }
+          });
+        }
 
         const response = await fetch(
           "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(apiKey),
