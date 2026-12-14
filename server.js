@@ -766,6 +766,116 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
+
+// MR AI IMAGE GENERATION API
+const imageLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 2,
+  standardHeaders: "draft-8",
+  legacyHeaders: false
+});
+
+app.post("/api/generate-image", imageLimiter, async (req, res) => {
+  try {
+    if (process.env.ENABLE_IMAGE_GENERATION !== "true") {
+      return res.status(503).json({
+        success: false,
+        error: "Image generation is currently disabled."
+      });
+    }
+
+    const prompt = String(req.body.prompt || "").trim();
+
+    if (!prompt || prompt.length > 1500) {
+      return res.status(400).json({
+        success: false,
+        error: "Please enter an image prompt under 1500 characters."
+      });
+    }
+
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+
+    if (!accountId || !apiToken) {
+      return res.status(503).json({
+        success: false,
+        error: "Cloudflare image service is not configured."
+      });
+    }
+
+    const model = "@cf/black-forest-labs/flux-1-schnell";
+
+    const response = await fetch(
+      "https://api.cloudflare.com/client/v4/accounts/" +
+      encodeURIComponent(accountId) + "/ai/run/" + model,
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + apiToken,
+          "Content-Type": "application/json"
+        },
+        signal: AbortSignal.timeout(120000),
+        body: JSON.stringify({
+          prompt,
+          steps: 4
+        })
+      }
+    );
+
+    const contentType = response.headers.get("content-type") || "";
+    let imageBase64 = "";
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("Cloudflare image API error:", response.status, errorText.slice(0, 500));
+
+      return res.status(response.status === 429 ? 429 : 502).json({
+        success: false,
+        error: "Image generation failed. Please try again later."
+      });
+    }
+
+    if (contentType.includes("application/json")) {
+      const data = await response.json();
+
+      imageBase64 = data.result?.image ||
+        (typeof data.result === "string" ? data.result : "");
+
+      if (!imageBase64) {
+        console.error("Cloudflare returned no image:", JSON.stringify(data).slice(0, 500));
+        return res.status(502).json({
+          success: false,
+          error: "The AI did not return an image. Please try another prompt."
+        });
+      }
+    } else if (contentType.startsWith("image/")) {
+      imageBase64 = Buffer.from(await response.arrayBuffer()).toString("base64");
+    } else {
+      return res.status(502).json({
+        success: false,
+        error: "Unsupported image response format."
+      });
+    }
+
+    return res.json({
+      success: true,
+      assistant: "MR AI",
+      image: "data:image/png;base64," + imageBase64,
+      text: "Image generated using Cloudflare FLUX.1 Schnell."
+    });
+
+  } catch (error) {
+    console.error("MR AI Cloudflare image error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      error: "Image generation is temporarily unavailable."
+    });
+  }
+});
+// END MR AI IMAGE GENERATION API
+
+
 app.listen(PORT, "0.0.0.0", () => {
   console.log("MR AI Smart Backend running on port " + PORT);
 });
