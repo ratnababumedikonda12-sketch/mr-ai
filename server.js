@@ -803,6 +803,34 @@ app.post("/api/generate-image", imageLimiter, async (req, res) => {
       });
     }
 
+    // Supabase daily image generation limit
+    if (!supabaseAdmin) {
+      return res.status(503).json({
+        success: false,
+        error: "Image usage protection is unavailable."
+      });
+    }
+
+    const { data: allowed, error: usageError } =
+      await supabaseAdmin.rpc("consume_image_generation_slot", {
+        p_daily_limit: 50
+      });
+
+    if (usageError) {
+      console.error("Image usage limit error:", usageError.message);
+      return res.status(503).json({
+        success: false,
+        error: "Unable to verify daily image limit."
+      });
+    }
+
+    if (allowed !== true) {
+      return res.status(429).json({
+        success: false,
+        error: "Daily image generation limit reached. Try again tomorrow."
+      });
+    }
+
     const model = "@cf/black-forest-labs/flux-1-schnell";
 
     const response = await fetch(
