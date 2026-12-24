@@ -512,9 +512,17 @@ app.post("/api/code-test", codeTestLimiter, async (req, res) => {
     }
 
     if (!response.ok) {
+      const upstreamError = await response.text().catch(() => "");
+      console.error(
+        "Wandbox HTTP error:",
+        response.status,
+        upstreamError.slice(0, 1000)
+      );
+
       return res.status(502).json({
         success: false,
-        error: "Execution service unavailable."
+        error: "Execution service unavailable.",
+        upstreamStatus: response.status
       });
     }
 
