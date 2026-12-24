@@ -464,7 +464,9 @@ app.post("/api/code-test", codeTestLimiter, async (req, res) => {
 
     const compilers = {
       python: "cpython-3.13.18",
-      javascript: "nodejs-20.17.0"
+      javascript: "nodejs-20.17.0",
+      c: "gcc-13.2.0",
+      cpp: "gcc-13.2.0"
     };
 
     const lang = String(language || "").toLowerCase();
@@ -472,7 +474,7 @@ app.post("/api/code-test", codeTestLimiter, async (req, res) => {
     if (!compilers[lang]) {
       return res.status(400).json({
         success: false,
-        error: "Only Python and JavaScript are supported."
+        error: "Supported languages: Python, JavaScript, C and C++."
       });
     }
 
