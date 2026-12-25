@@ -463,10 +463,10 @@ app.post("/api/code-test", codeTestLimiter, async (req, res) => {
     const { language, code, stdin = "" } = req.body || {};
 
     const compilers = {
-      python: "cpython-3.13.18",
-      javascript: "nodejs-20.17.0",
-      c: "gcc-13.2.0",
-      cpp: "gcc-13.2.0"
+      python: "python-3.14",
+      javascript: "nodejs-24",
+      c: "gcc-15",
+      cpp: "g++-15"
     };
 
     const lang = String(language || "").toLowerCase();
@@ -492,23 +492,38 @@ app.post("/api/code-test", codeTestLimiter, async (req, res) => {
       });
     }
 
+    const apiKey = process.env.ONLINECOMPILER_API_KEY;
+
+    if (!apiKey) {
+      return res.status(503).json({
+        success: false,
+        error: "Code execution API key is not configured."
+      });
+    }
+
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
+    const timer = setTimeout(() => controller.abort(), 32000);
 
     let response;
 
     try {
-      response = await fetch("https://wandbox.org/api/compile.json", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          compiler: compilers[lang],
-          code,
-          stdin,
-          save: false
-        })
-      });
+      response = await fetch(
+        "https://api.onlinecompiler.io/api/run-code-sync/",
+        {
+          method: "POST",
+          headers: {
+            "Authorization": apiKey,
+            "Content-Type": "application/json"
+          },
+          signal: controller.signal,
+          body: JSON.stringify({
+            compiler: compilers[lang],
+            code,
+            input: stdin,
+            time_limit: 25
+          })
+        }
+      );
     } finally {
       clearTimeout(timer);
     }
@@ -516,9 +531,9 @@ app.post("/api/code-test", codeTestLimiter, async (req, res) => {
     if (!response.ok) {
       const upstreamError = await response.text().catch(() => "");
       console.error(
-        "Wandbox HTTP error:",
+        "OnlineCompiler HTTP error:",
         response.status,
-        upstreamError.slice(0, 1000)
+        upstreamError.slice(0, 500)
       );
 
       return res.status(502).json({
@@ -530,37 +545,22 @@ app.post("/api/code-test", codeTestLimiter, async (req, res) => {
 
     const result = await response.json();
 
+    const output = String(result.output || "");
+    const error = String(result.error || "");
     const outputLimit = 20000;
-    const programOutput = String(result.program_output || "");
-    const programError = String(result.program_error || "");
-    const compilerError = String(result.compiler_error || "");
-    const compilerOutput = String(result.compiler_output || "");
-
-    const combined = [
-      programOutput,
-      programError,
-      compilerError,
-      compilerOutput
-    ].join("\n");
-
-    const limited = combined.slice(0, outputLimit);
-    let remaining = outputLimit;
-    const safeOutput = programOutput.slice(0, remaining);
-    remaining -= safeOutput.length;
-    const safeError = (programError || compilerError).slice(0, remaining);
-    remaining -= safeError.length;
-    const safeCompiler = compilerOutput.slice(0, remaining);
+    const combined = output + error;
 
     res.json({
       success:
-        Number(result.status) === 0 &&
-        !programError &&
-        !compilerError,
+        result.status === "success" &&
+        Number(result.exit_code) === 0,
       language: lang,
-      output: safeOutput,
-      error: safeError,
-      exitCode: result.status,
-      compiler: safeCompiler,
+      output: output.slice(0, outputLimit),
+      error: error.slice(0, Math.max(0, outputLimit - output.length)),
+      exitCode: result.exit_code,
+      compiler: compilers[lang],
+      time: result.time || null,
+      memory: result.memory || null,
       truncated: combined.length > outputLimit
     });
 
